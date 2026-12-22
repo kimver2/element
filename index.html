@@ -4,20 +4,57 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#070b14">
-  <meta name="description" content="원소 탐험대와 기생충·선충 탐험대를 한곳에서 선택해 학습하는 인터랙티브 과학 탐험 포털">
-  <title>과학 탐험대 : 원소 & 기생충·선충 학습 포털</title>
-  <link rel="stylesheet" href="css/portal.css?v=3.0.1">
+  <meta name="description" content="초등 한국사 5초 퀴즈, 원소 탐험대, 기생충·선충 탐험대, 모스 부호 학습관을 한곳에서 선택해 학습하는 인터랙티브 학습 포털">
+  <title>탐험대 학습 포털 : 한국사 퀴즈 & 원소 · 기생충 · 모스 부호</title>
+  <link rel="stylesheet" href="css/portal.css?v=3.1.0">
   <link rel="manifest" href="manifest.json?v=3.0.0">
   <link rel="apple-touch-icon" href="assets/icon-192.png">
 </head>
 <body>
   <main class="portal-container">
     <section class="portal-hero">
-      <div class="portal-badge">🔬 INTERACTIVE SCIENCE EXPLORER</div>
-      <h1 class="portal-title">과학 탐험대 학습 포털</h1>
+      <div class="portal-badge">🧭 INTERACTIVE LEARNING PORTAL</div>
+      <h1 class="portal-title">탐험대 학습 포털</h1>
       <p class="portal-subtitle">
-        <strong>원소 탐험대</strong>, <strong>기생충·선충 탐험대</strong>, 그리고 <strong>모스 부호 학습관</strong> 중 원하는 학습관을 선택해 입장하세요!
+        <strong>초등 한국사 5초 퀴즈</strong>, <strong>원소 탐험대</strong>, <strong>기생충·선충 탐험대</strong>, 그리고 <strong>모스 부호 학습관</strong> 중 원하는 학습관을 선택해 입장하세요!
       </p>
+    </section>
+
+    <!-- 최상단: 초등 5~6학년 한국사 5초 퀴즈 탐험대 -->
+    <section class="portal-featured-top">
+      <a href="history.html" class="portal-card card-history">
+        <div>
+          <div class="card-header-row">
+            <div class="card-icon-wrap">🏛️</div>
+            <span class="card-tag">한국사 · 초등 5~6학년 · 5초 타임어택</span>
+          </div>
+          <h2 class="card-title">한국사 5초 퀴즈 탐험대</h2>
+          <p class="card-desc">
+            선사시대와 고조선부터 삼국·고려·조선·대한민국 근현대사까지 초등 교과서 핵심 100문제!
+            문제가 나오면 <strong>5초 타이머</strong>가 돌아가는 객관식 퀴즈로, 아이가 <strong>원하는 문제 수</strong>를 직접 골라 도전할 수 있어요.
+          </p>
+          <div class="feature-pills">
+            <span class="feature-pill">⏱️ 5초 카운트다운 타이머</span>
+            <span class="feature-pill">🔢 문제 수 자유 선택 (1~100문제)</span>
+            <span class="feature-pill">🗺️ 시대별 맞춤 도전</span>
+            <span class="feature-pill">📝 오답 노트 & 틀린 문제 다시 풀기</span>
+            <span class="feature-pill">🔊 똑딱 효과음 & 정답 해설</span>
+          </div>
+        </div>
+
+        <div class="card-footer-row">
+          <div class="progress-mini">
+            <div class="progress-mini-label">
+              <span>한국사 100문제 정복률</span>
+              <strong id="portal-history-progress-text">0 / 100 (0%)</strong>
+            </div>
+            <div class="progress-mini-track">
+              <div id="portal-history-progress-bar" class="progress-mini-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+          <span class="enter-btn">퀴즈 도전하기 →</span>
+        </div>
+      </a>
     </section>
 
     <section class="portal-grid">
@@ -129,9 +166,10 @@
     <section class="portal-info-bar">
       <div class="info-bar-left">
         <span>💡</span>
-        <span>모든 학습 기록(도감 완성률, 업적)은 브라우저에 <strong>자동 저장</strong>되며, 언제든 상단 <strong>🏠 메인으로</strong> 버튼으로 두 학습관을 오갈 수 있습니다.</span>
+        <span>모든 학습 기록(한국사 정복률, 도감 완성률, 업적)은 브라우저에 <strong>자동 저장</strong>되며, 언제든 상단 <strong>🏠 메인으로</strong> 버튼으로 학습관을 오갈 수 있습니다.</span>
       </div>
       <div class="info-bar-badges">
+        <span class="mini-stat-chip" id="portal-history-badges">🏛️ 한국사 정복 0개</span>
         <span class="mini-stat-chip" id="portal-element-badges">⚛️ 원소 업적 0개</span>
         <span class="mini-stat-chip" id="portal-parasite-badges">🪱 생물 업적 0개</span>
       </div>
@@ -141,6 +179,13 @@
   <script>
     (function() {
       try {
+        const masteredHist = JSON.parse(localStorage.getItem('historyMasteredIds') || '[]');
+        const totalHist = 100;
+        const histPct = Math.round((masteredHist.length / totalHist) * 100);
+        document.getElementById('portal-history-progress-text').textContent = `${masteredHist.length} / ${totalHist} (${histPct}%)`;
+        document.getElementById('portal-history-progress-bar').style.width = `${histPct}%`;
+        document.getElementById('portal-history-badges').textContent = `🏛️ 한국사 정복 ${masteredHist.length}개`;
+
         const exploredEl = JSON.parse(localStorage.getItem('exploredElements') || '[]');
         const elPct = Math.round((exploredEl.length / 118) * 100);
         document.getElementById('portal-element-progress-text').textContent = `${exploredEl.length} / 118 (${elPct}%)`;

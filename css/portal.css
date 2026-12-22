@@ -83,6 +83,46 @@ body {
   margin: 0 auto;
 }
 
+/* 최상단 추천 학습관 (한국사 5초 퀴즈) */
+.portal-featured-top {
+  margin-bottom: 24px;
+}
+
+.portal-card.card-history {
+  border-color: rgba(251, 191, 36, 0.34);
+  background: linear-gradient(135deg, rgba(30, 27, 46, 0.92), rgba(20, 29, 47, 0.9));
+}
+
+.portal-card.card-history::before {
+  background: radial-gradient(circle at top right, rgba(244, 63, 94, 0.22), transparent 55%),
+              radial-gradient(circle at bottom left, rgba(245, 158, 11, 0.16), transparent 50%);
+}
+
+.portal-card.card-history:hover {
+  border-color: rgba(251, 191, 36, 0.7);
+  box-shadow: 0 20px 48px rgba(245, 158, 11, 0.2);
+}
+
+.card-history .card-icon-wrap {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.26), rgba(244, 63, 94, 0.26));
+  border: 1px solid rgba(251, 191, 36, 0.45);
+}
+
+.card-history .card-tag {
+  background: rgba(244, 63, 94, 0.18);
+  color: #fda4af;
+  border: 1px solid rgba(244, 63, 94, 0.38);
+}
+
+.card-history .progress-mini-fill {
+  background: linear-gradient(90deg, #f59e0b, #f43f5e);
+}
+
+.card-history .enter-btn {
+  background: linear-gradient(135deg, #fbbf24, #f43f5e);
+  color: #ffffff;
+}
+
 /* 모듈 선택 카드 그리드 */
 .portal-grid {
   display: grid;
