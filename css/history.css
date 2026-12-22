@@ -204,6 +204,324 @@ body {
 }
 
 /* ========================
+   상단 메인 탭 (문제 은행 vs 회차별 모의고사)
+   ======================== */
+.main-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.main-tab-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 15px 18px;
+  border-radius: 18px;
+  background: rgba(20, 29, 47, 0.82);
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-muted);
+  font-size: 1.02rem;
+  font-weight: 900;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.main-tab-btn:hover {
+  color: #fff;
+  border-color: rgba(251, 191, 36, 0.4);
+}
+
+.main-tab-btn.active {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(244, 63, 94, 0.2));
+  border-color: var(--accent-gold);
+  color: #ffffff;
+  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.2);
+}
+
+.main-tab-pill {
+  font-size: 0.72rem;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fde68a;
+  font-weight: 800;
+}
+
+.setup-tab-panel {
+  display: none;
+}
+
+.setup-tab-panel.active {
+  display: block;
+  animation: fadeInUp 0.25s ease;
+}
+
+/* 회차별 모의고사 그리드 */
+.rounds-guide-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: rgba(7, 11, 20, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 16px;
+}
+
+.grade-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.grade-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.grade-chip.g4 {
+  background: rgba(251, 191, 36, 0.2);
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+}
+
+.grade-chip.g5 {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.42);
+}
+
+.grade-chip.g6 {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.42);
+}
+
+.grade-chip.fail {
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.rounds-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.round-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.2s ease;
+}
+
+.round-card:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(251, 191, 36, 0.5);
+  transform: translateY(-2px);
+}
+
+.round-card.passed {
+  border-color: rgba(16, 185, 129, 0.38);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(20, 29, 47, 0.85));
+}
+
+.round-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.round-num-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 900;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.16);
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.32);
+}
+
+.round-level-tag {
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #cbd5e1;
+}
+
+.round-title {
+  font-size: 1.08rem;
+  font-weight: 900;
+  color: #fff;
+  margin-bottom: 3px;
+}
+
+.round-subtitle {
+  font-size: 0.83rem;
+  color: var(--text-muted);
+}
+
+.round-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.round-best-score {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.round-start-btn {
+  padding: 9px 16px;
+  border: none;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #f59e0b, #f43f5e);
+  color: #fff;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.15s ease;
+}
+
+.round-start-btn:hover {
+  transform: translateY(-1px);
+}
+
+/* 국사편찬위원회 공식 기출 자료실 배너 */
+.official-exam-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 20px 22px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(99, 102, 241, 0.14));
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  margin-top: 18px;
+}
+
+.official-exam-info h4 {
+  font-size: 1rem;
+  font-weight: 900;
+  color: #e0f2fe;
+  margin-bottom: 4px;
+}
+
+.official-exam-info p {
+  font-size: 0.85rem;
+  color: #cbd5e1;
+}
+
+.official-exam-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 18px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #38bdf8, #818cf8);
+  color: #070b14;
+  text-decoration: none;
+  font-size: 0.88rem;
+  font-weight: 900;
+  white-space: nowrap;
+  transition: transform 0.15s ease;
+}
+
+.official-exam-link:hover {
+  transform: translateY(-2px);
+}
+
+/* 결과 화면 급수 합격 배지 & 시대별 성적표 */
+.result-grade-banner {
+  display: none;
+  margin: 0 auto 14px;
+  padding: 10px 20px;
+  border-radius: 14px;
+  font-size: 1.05rem;
+  font-weight: 900;
+  max-width: 440px;
+}
+
+.result-grade-banner.visible {
+  display: inline-block;
+}
+
+.result-grade-banner.g4 {
+  background: rgba(251, 191, 36, 0.2);
+  border: 1.5px solid rgba(251, 191, 36, 0.55);
+  color: #fde68a;
+}
+
+.result-grade-banner.g5 {
+  background: rgba(56, 189, 248, 0.2);
+  border: 1.5px solid rgba(56, 189, 248, 0.55);
+  color: #7dd3fc;
+}
+
+.result-grade-banner.g6 {
+  background: rgba(16, 185, 129, 0.2);
+  border: 1.5px solid rgba(16, 185, 129, 0.55);
+  color: #6ee7b7;
+}
+
+.result-grade-banner.fail {
+  background: rgba(244, 63, 94, 0.16);
+  border: 1.5px solid rgba(244, 63, 94, 0.42);
+  color: #fda4af;
+}
+
+.era-breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.era-breakdown-card {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(7, 11, 20, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* ========================
    1. 시작 / 설정 화면
    ======================== */
 .setup-hero {
@@ -1281,6 +1599,15 @@ body {
 
 /* 모바일 반응형 */
 @media (max-width: 760px) {
+  .main-mode-tabs {
+    grid-template-columns: 1fr;
+  }
+  .rounds-grid {
+    grid-template-columns: 1fr;
+  }
+  .era-breakdown-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .mode-grid {
     grid-template-columns: 1fr;
   }

@@ -5,6 +5,7 @@
   const STORAGE_KEYS = {
     MASTERED: 'historyMasteredIds',
     RECENT: 'historyRecentIds',
+    ROUNDS: 'historyRoundRecords',
     BEST_STREAK: 'historyBestStreak',
     BEST_PCT: 'historyBestPct',
     TOTAL_PLAYED: 'historyTotalPlayed',
@@ -22,15 +23,21 @@
       typeof HISTORY_EXAM_QUESTIONS !== 'undefined' ? HISTORY_EXAM_QUESTIONS : []
     );
 
+  const EXAM_ROUNDS = typeof HISTORY_EXAM_ROUNDS !== 'undefined' ? HISTORY_EXAM_ROUNDS : [];
+
   const RING_CIRCUMFERENCE = 2 * Math.PI * 42; // r=42
   const CHOICE_LABELS = ['①', '②', '③', '④'];
 
   // 상태 관리
   const state = {
+    activeSetupTab: 'bank', // 'bank' | 'rounds'
     selectedMode: 'all', // 'all' | 'textbook' | 'exam'
     selectedEra: 'all',
     questionCount: 10,
     timerSeconds: 5,
+    roundTimerSeconds: 15,
+    activeTimerSeconds: 5,
+    activeRoundNum: null, // null이면 문제 은행, 1~10이면 회차 모의고사
     autoNext: false,
     unmasteredFirst: false,
     soundEnabled: true,
@@ -74,8 +81,15 @@
     dom.headerMasteryBar = document.getElementById('header-mastery-bar');
 
     dom.statMastered = document.getElementById('stat-mastered');
+    dom.statRoundsPassed = document.getElementById('stat-rounds-passed');
     dom.statBestStreak = document.getElementById('stat-best-streak');
     dom.statBestPct = document.getElementById('stat-best-pct');
+
+    dom.mainModeTabs = document.getElementById('main-mode-tabs');
+    dom.tabPanelBank = document.getElementById('tab-panel-bank');
+    dom.tabPanelRounds = document.getElementById('tab-panel-rounds');
+    dom.roundTimerRow = document.getElementById('round-timer-row');
+    dom.roundsGrid = document.getElementById('rounds-grid');
 
     dom.modeSelectorGrid = document.getElementById('mode-selector-grid');
     dom.modeCountAll = document.getElementById('mode-count-all');
@@ -120,14 +134,17 @@
 
     dom.resultRankEmoji = document.getElementById('result-rank-emoji');
     dom.resultRankTitle = document.getElementById('result-rank-title');
+    dom.resultGradeBanner = document.getElementById('result-grade-banner');
     dom.resultScoreBig = document.getElementById('result-score-big');
     dom.resCorrectCount = document.getElementById('res-correct-count');
     dom.resWrongCount = document.getElementById('res-wrong-count');
     dom.resMaxStreak = document.getElementById('res-max-streak');
     dom.resAvgTime = document.getElementById('res-avg-time');
+    dom.btnNextRound = document.getElementById('btn-next-round');
     dom.btnRetryWrong = document.getElementById('btn-retry-wrong');
     dom.btnRetrySame = document.getElementById('btn-retry-same');
     dom.btnBackSetup = document.getElementById('btn-back-setup');
+    dom.eraBreakdownGrid = document.getElementById('era-breakdown-grid');
     dom.reviewList = document.getElementById('review-list');
   }
 
@@ -242,17 +259,50 @@
     }
   }
 
+  function loadRoundRecords() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.ROUNDS) || '{}');
+      return raw && typeof raw === 'object' ? raw : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveRoundRecord(roundNum, pct) {
+    try {
+      const records = loadRoundRecords();
+      const key = String(roundNum);
+      const prev = records[key];
+      if (!prev || pct >= prev.bestPct) {
+        records[key] = { bestPct: pct, grade: getExamGradeInfo(pct).grade };
+        localStorage.setItem(STORAGE_KEYS.ROUNDS, JSON.stringify(records));
+      }
+    } catch (e) {
+      console.warn('Failed to save round record:', e);
+    }
+  }
+
+  function getExamGradeInfo(pct) {
+    if (pct >= 80) return { grade: '4급', passed: true, cls: 'g4', badge: '🥇 4급 합격', detail: '한능검 기본 4급 합격! (80점 이상)' };
+    if (pct >= 70) return { grade: '5급', passed: true, cls: 'g5', badge: '🥈 5급 합격', detail: '한능검 기본 5급 합격! (70점 이상)' };
+    if (pct >= 60) return { grade: '6급', passed: true, cls: 'g6', badge: '🥉 6급 합격', detail: '한능검 기본 6급 합격! (60점 이상)' };
+    return { grade: '미달', passed: false, cls: 'fail', badge: '📝 재도전', detail: '합격 기준(60점)까지 조금만 더 힘내요!' };
+  }
+
   function updateSavedStatsDisplay() {
     const mastered = loadMasteredIds();
     const total = ALL_QUESTIONS.length;
     const pct = total > 0 ? Math.round((mastered.length / total) * 100) : 0;
     const bestStreak = parseInt(localStorage.getItem(STORAGE_KEYS.BEST_STREAK) || '0', 10) || 0;
     const bestPct = parseInt(localStorage.getItem(STORAGE_KEYS.BEST_PCT) || '0', 10) || 0;
+    const records = loadRoundRecords();
+    const passedCount = Object.values(records).filter((r) => r && r.bestPct >= 60).length;
 
     dom.headerMasteryText.textContent = `${mastered.length} / ${total}`;
     dom.headerMasteryBar.style.width = `${pct}%`;
 
     dom.statMastered.textContent = `${mastered.length} / ${total}`;
+    dom.statRoundsPassed.textContent = `${passedCount} / ${EXAM_ROUNDS.length}회`;
     dom.statBestStreak.textContent = `${bestStreak}연속`;
     dom.statBestPct.textContent = `${bestPct}%`;
   }
@@ -411,14 +461,84 @@
     return freshPool.concat(seenPool).slice(0, count);
   }
 
-  function startQuiz(customQuestionList) {
+  // 한능검 기본 회차별 20문항 구성 (선사3 → 삼국4 → 고려3 → 조선전기3 → 조선후기3 → 근현대4, 회차 간 중복 0)
+  function buildExamRoundQuestions(roundNum) {
+    const idx = roundNum - 1;
+    const plan = [
+      { era: 'prehistoric', tb: 2, ex: 1 },
+      { era: 'three_kingdoms', tb: 3, ex: 1 },
+      { era: 'goryeo', tb: 2, ex: 1 },
+      { era: 'joseon_early', tb: 2, ex: 1 },
+      { era: 'joseon_late', tb: 2, ex: 1 },
+      { era: 'modern', tb: 3, ex: 1 }
+    ];
+
+    const list = [];
+    plan.forEach((step) => {
+      const tbPool = ALL_QUESTIONS.filter((q) => q.era === step.era && q.category === 'textbook');
+      const exPool = ALL_QUESTIONS.filter((q) => q.era === step.era && q.category === 'exam');
+
+      const tbStart = idx * step.tb;
+      const exStart = idx * step.ex;
+      for (let k = 0; k < step.tb; k++) {
+        if (tbPool[tbStart + k]) list.push(tbPool[tbStart + k]);
+      }
+      for (let k = 0; k < step.ex; k++) {
+        if (exPool[exStart + k]) list.push(exPool[exStart + k]);
+      }
+    });
+
+    return list;
+  }
+
+  function renderRoundsGrid() {
+    const records = loadRoundRecords();
+    dom.roundsGrid.innerHTML = EXAM_ROUNDS.map((info) => {
+      const rec = records[String(info.round)];
+      const gradeInfo = rec ? getExamGradeInfo(rec.bestPct) : null;
+      const isPassed = gradeInfo && gradeInfo.passed;
+      const scoreHtml = rec
+        ? `<span class="grade-chip ${gradeInfo.cls}">${gradeInfo.badge}</span> <span>최고 ${rec.bestPct}점</span>`
+        : '<span>아직 도전 전 · 20문항 (100점 만점)</span>';
+
+      return `
+        <div class="round-card ${isPassed ? 'passed' : ''}">
+          <div>
+            <div class="round-card-top">
+              <span class="round-num-badge">🎓 제${info.round}회</span>
+              <span class="round-level-tag">${info.level}</span>
+            </div>
+            <div class="round-title">${info.title}</div>
+            <div class="round-subtitle">${info.subtitle}</div>
+          </div>
+          <div class="round-card-footer">
+            <div class="round-best-score">${scoreHtml}</div>
+            <button type="button" class="round-start-btn" data-round="${info.round}">
+              ${rec ? '다시 풀기 →' : '시험 시작 →'}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function startExamRound(roundNum) {
+    state.activeRoundNum = roundNum;
+    state.activeTimerSeconds = state.roundTimerSeconds;
+    const roundQuestions = buildExamRoundQuestions(roundNum);
+    startQuiz(roundQuestions, true);
+  }
+
+  function startQuiz(customQuestionList, keepOrder) {
     ensureAudioContext();
     clearAllTimers();
 
     let selectedList;
     if (Array.isArray(customQuestionList) && customQuestionList.length > 0) {
-      selectedList = shuffleArray(customQuestionList);
+      selectedList = keepOrder ? customQuestionList.slice() : shuffleArray(customQuestionList);
     } else {
+      state.activeRoundNum = null;
+      state.activeTimerSeconds = state.timerSeconds;
       const pool = getPoolForEra(state.selectedEra);
       selectedList = pickSmartQuestions(pool, state.questionCount);
       recordRecentIds(selectedList.map((q) => q.id));
@@ -457,7 +577,8 @@
     const eraInfo = HISTORY_ERAS[q.era];
 
     // 상단 상태 업데이트
-    dom.quizQCounter.textContent = `문제 ${state.currentIndex + 1} / ${total}`;
+    const roundPrefix = state.activeRoundNum ? `제${state.activeRoundNum}회 · ` : '';
+    dom.quizQCounter.textContent = `${roundPrefix}문제 ${state.currentIndex + 1} / ${total}`;
     dom.quizQEra.textContent = `${eraInfo.icon} ${eraInfo.name}`;
     dom.quizLiveScore.textContent = `정답 ${state.score}개`;
     dom.quizOverallFill.style.width = `${(state.currentIndex / total) * 100}%`;
@@ -516,17 +637,17 @@
     dom.autoNextHint.textContent = '';
 
     // 타이머 시작
-    if (state.timerSeconds > 0) {
+    if (state.activeTimerSeconds > 0) {
       dom.timerRingBox.classList.remove('hidden', 'danger');
       dom.timerLinearTrack.style.display = 'block';
       dom.timerRingProgress.style.strokeDasharray = `${RING_CIRCUMFERENCE}`;
       dom.timerRingProgress.style.strokeDashoffset = '0';
       dom.timerLinearFill.style.width = '100%';
       dom.timerLinearFill.className = 'timer-linear-fill';
-      dom.timerSeconds.textContent = String(state.timerSeconds);
+      dom.timerSeconds.textContent = String(state.activeTimerSeconds);
 
       state.timerStartTs = performance.now();
-      state.lastTickSecond = state.timerSeconds;
+      state.lastTickSecond = state.activeTimerSeconds;
       playTickSound(false);
       state.timerRafId = requestAnimationFrame(updateTimerFrame);
     } else {
@@ -539,7 +660,7 @@
   function updateTimerFrame(now) {
     if (state.answered) return;
 
-    const totalMs = state.timerSeconds * 1000;
+    const totalMs = state.activeTimerSeconds * 1000;
     const elapsedMs = now - state.timerStartTs;
     const remainingMs = Math.max(0, totalMs - elapsedMs);
     const ratio = remainingMs / totalMs;
@@ -664,7 +785,7 @@
       chosenText: '시간 초과 (미응답)',
       correctText,
       status: 'timeout',
-      timeMs: state.timerSeconds * 1000
+      timeMs: state.activeTimerSeconds * 1000
     });
   }
 
@@ -711,7 +832,7 @@
       ? (state.totalAnswerTimeMs / state.answeredCount / 1000).toFixed(1)
       : '0.0';
 
-    // 최고 기록 저장
+    // 최고 기록 및 회차 합격 기록 저장
     try {
       const prevStreak = parseInt(localStorage.getItem(STORAGE_KEYS.BEST_STREAK) || '0', 10) || 0;
       if (state.maxStreak > prevStreak) {
@@ -723,12 +844,35 @@
       }
       const prevPlayed = parseInt(localStorage.getItem(STORAGE_KEYS.TOTAL_PLAYED) || '0', 10) || 0;
       localStorage.setItem(STORAGE_KEYS.TOTAL_PLAYED, String(prevPlayed + 1));
+
+      if (state.activeRoundNum) {
+        saveRoundRecord(state.activeRoundNum, pct);
+      }
     } catch (e) {
       console.warn('Stats save error:', e);
     }
 
     updateSavedStatsDisplay();
+    renderRoundsGrid();
     playFanfareSound();
+
+    // 회차 모의고사일 경우 한능검 기본 급수 합격 배너 표시
+    if (state.activeRoundNum) {
+      const gradeInfo = getExamGradeInfo(pct);
+      dom.resultGradeBanner.className = `result-grade-banner visible ${gradeInfo.cls}`;
+      dom.resultGradeBanner.textContent = `🎓 제${state.activeRoundNum}회 결과: ${gradeInfo.detail}`;
+      dom.btnRetrySame.textContent = `🔄 제${state.activeRoundNum}회 다시 풀기`;
+      if (state.activeRoundNum < EXAM_ROUNDS.length) {
+        dom.btnNextRound.style.display = 'inline-block';
+        dom.btnNextRound.textContent = `➡️ 제${state.activeRoundNum + 1}회 도전하기`;
+      } else {
+        dom.btnNextRound.style.display = 'none';
+      }
+    } else {
+      dom.resultGradeBanner.className = 'result-grade-banner';
+      dom.btnNextRound.style.display = 'none';
+      dom.btnRetrySame.textContent = '🚀 같은 설정으로 다시 도전';
+    }
 
     // 등급 판정
     let rankEmoji = '🌱';
@@ -751,6 +895,31 @@
     dom.resWrongCount.textContent = `${wrong}개`;
     dom.resMaxStreak.textContent = `${state.maxStreak}연속`;
     dom.resAvgTime.textContent = `${avgSec}초`;
+
+    // 시대별 성적표 렌더링
+    const eraStats = {};
+    state.results.forEach((r) => {
+      const eraId = r.questionObj.era;
+      if (!eraStats[eraId]) eraStats[eraId] = { total: 0, correct: 0 };
+      eraStats[eraId].total += 1;
+      if (r.status === 'correct') eraStats[eraId].correct += 1;
+    });
+
+    dom.eraBreakdownGrid.innerHTML = Object.keys(HISTORY_ERAS)
+      .filter((eraId) => eraStats[eraId])
+      .map((eraId) => {
+        const era = HISTORY_ERAS[eraId];
+        const st = eraStats[eraId];
+        const epct = Math.round((st.correct / st.total) * 100);
+        const color = epct >= 80 ? '#6ee7b7' : epct >= 60 ? '#fde68a' : '#fda4af';
+        return `
+          <div class="era-breakdown-card">
+            <span>${era.icon} ${era.name}</span>
+            <strong style="color:${color};">${st.correct}/${st.total} (${epct}%)</strong>
+          </div>
+        `;
+      })
+      .join('');
 
     // 오답 노트 렌더링
     const missed = state.results.filter((r) => r.status !== 'correct');
@@ -804,6 +973,36 @@
       } catch {}
       updateSoundButtonUI();
       if (state.soundEnabled) playTickSound(false);
+    });
+
+    // 메인 탭 전환 (문제 은행 vs 회차별 모의고사)
+    dom.mainModeTabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('.main-tab-btn');
+      if (!btn) return;
+      state.activeSetupTab = btn.dataset.tab;
+      dom.mainModeTabs.querySelectorAll('.main-tab-btn').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+      });
+      dom.tabPanelBank.classList.toggle('active', state.activeSetupTab === 'bank');
+      dom.tabPanelRounds.classList.toggle('active', state.activeSetupTab === 'rounds');
+    });
+
+    // 회차별 타이머 선택
+    dom.roundTimerRow.addEventListener('click', (e) => {
+      const btn = e.target.closest('.timer-btn');
+      if (!btn) return;
+      state.roundTimerSeconds = parseInt(btn.dataset.seconds, 10);
+      dom.roundTimerRow.querySelectorAll('.timer-btn').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+      });
+    });
+
+    // 회차별 시작 버튼
+    dom.roundsGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.round-start-btn');
+      if (!btn) return;
+      const roundNum = parseInt(btn.dataset.round, 10);
+      startExamRound(roundNum);
     });
 
     // 문제 유형(모드) 선택
@@ -890,21 +1089,33 @@
     });
 
     // 결과 화면 액션 버튼들
+    dom.btnNextRound.addEventListener('click', () => {
+      if (state.activeRoundNum && state.activeRoundNum < EXAM_ROUNDS.length) {
+        startExamRound(state.activeRoundNum + 1);
+      }
+    });
+
     dom.btnRetryWrong.addEventListener('click', () => {
       const missedQuestions = state.results
         .filter((r) => r.status !== 'correct')
         .map((r) => r.questionObj);
       if (missedQuestions.length > 0) {
-        startQuiz(missedQuestions);
+        state.activeRoundNum = null;
+        startQuiz(missedQuestions, false);
       }
     });
 
     dom.btnRetrySame.addEventListener('click', () => {
-      startQuiz();
+      if (state.activeRoundNum) {
+        startExamRound(state.activeRoundNum);
+      } else {
+        startQuiz();
+      }
     });
 
     dom.btnBackSetup.addEventListener('click', () => {
       updateSavedStatsDisplay();
+      renderRoundsGrid();
       syncQuestionCountLimits();
       showScreen('setup');
     });
@@ -938,6 +1149,7 @@
     updateSoundButtonUI();
     updateModeCounts();
     renderEraButtons();
+    renderRoundsGrid();
     syncQuestionCountLimits();
     updateSavedStatsDisplay();
     bindEvents();

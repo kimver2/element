@@ -1141,3 +1141,19 @@ const HISTORY_EXAM_QUESTIONS = [
     explanation: '2000년 최초의 남북 정상 회담을 통해 발표된 6·15 남북 공동 선언은 남북 교류와 평화의 큰 걸음이었어요.'
   }
 ];
+
+// 한능검 기본(4·5·6급) 형식 제1회 ~ 제10회 실전 모의고사 메타데이터
+// 각 회차는 선사(3) → 삼국·남북국(4) → 고려(3) → 조선 전기(3) → 조선 후기(3) → 근현대(4) = 20문항 (100점 만점)
+const HISTORY_EXAM_ROUNDS = [
+  { round: 1, title: '제1회 실전 모의고사', subtitle: '한능검 기본 입문 · 핵심 연표 다지기', level: '입문' },
+  { round: 2, title: '제2회 실전 모의고사', subtitle: '삼국·고려·조선 필수 기출 정리', level: '입문' },
+  { round: 3, title: '제3회 실전 모의고사', subtitle: '초등 5~6학년 교과서 핵심 총정리', level: '입문' },
+  { round: 4, title: '제4회 실전 모의고사', subtitle: '유네스코 문화유산 & 역사 인물', level: '기본' },
+  { round: 5, title: '제5회 실전 모의고사', subtitle: '외침 극복과 나라를 지킨 영웅들', level: '기본' },
+  { round: 6, title: '제6회 실전 모의고사', subtitle: '조선의 과학·실학·서민 문화', level: '기본' },
+  { round: 7, title: '제7회 실전 모의고사', subtitle: '개항기·독립운동·민주화 핵심', level: '기본' },
+  { round: 8, title: '제8회 실전 모의고사', subtitle: '사료 & 자료 분석 실전 감각 완성', level: '실전' },
+  { round: 9, title: '제9회 실전 모의고사', subtitle: '한능검 기본 4급 고득점 도전', level: '실전' },
+  { round: 10, title: '제10회 최종 마스터', subtitle: '전 시대 종합 파이널 모의고사', level: '실전' }
+];
+

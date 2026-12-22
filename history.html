@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#070b14">
   <meta name="description" content="초등 5~6학년 교과서 한국사 & 한능검 기출 유형 220문제 은행! 5초 타이머 객관식 퀴즈로 할 때마다 새로운 문제를 풀어 보세요.">
   <title>한국사 5초 퀴즈 탐험대 : 초등 5~6학년 한국사 문제 은행 & 기출</title>
-  <link rel="stylesheet" href="css/history.css?v=2.0.0">
+  <link rel="stylesheet" href="css/history.css?v=2.1.0">
   <link rel="manifest" href="manifest.json?v=3.0.0">
   <link rel="apple-touch-icon" href="assets/icon-192.png">
 </head>
@@ -65,10 +65,26 @@
         </p>
         <div class="setup-stats-row">
           <span class="stat-badge">🏆 정복 문제 <strong id="stat-mastered">0 / 220</strong></span>
+          <span class="stat-badge">🎓 회차 합격 <strong id="stat-rounds-passed">0 / 10회</strong></span>
           <span class="stat-badge">🔥 최고 연속 정답 <strong id="stat-best-streak">0연속</strong></span>
           <span class="stat-badge">🎯 최고 정답률 <strong id="stat-best-pct">0%</strong></span>
         </div>
       </div>
+
+      <!-- 메인 탭 전환: 5초 문제 은행 vs 한능검 회차별 모의고사 -->
+      <div class="main-mode-tabs" id="main-mode-tabs">
+        <button type="button" class="main-tab-btn active" data-tab="bank">
+          <span>⚡ 5초 타임어택 문제 은행</span>
+          <span class="main-tab-pill">220문제 랜덤</span>
+        </button>
+        <button type="button" class="main-tab-btn" data-tab="rounds">
+          <span>🎓 한능검 기본 회차별 모의고사</span>
+          <span class="main-tab-pill">1~10회 · 4·5·6급</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: 5초 타임어택 문제 은행 -->
+      <div id="tab-panel-bank" class="setup-tab-panel active">
 
       <!-- 문제 유형 선택 (문제 은행 vs 기출 유형) -->
       <div class="setup-card">
@@ -198,6 +214,48 @@
           </button>
         </div>
       </div>
+      </div><!-- // #tab-panel-bank -->
+
+      <!-- TAB 2: 한능검 기본 회차별 실전 모의고사 -->
+      <div id="tab-panel-rounds" class="setup-tab-panel">
+        <div class="setup-card">
+          <div class="setup-section-title">
+            <h3>🎓 한능검 기본(4·5·6급) 회차별 실전 모의고사</h3>
+            <span class="setup-section-hint">각 회차 20문항 (선사→근현대 시대순 · 100점 만점)</span>
+          </div>
+
+          <div class="rounds-guide-bar">
+            <div class="grade-legend">
+              <span class="grade-chip g4">🥇 4급 합격: 80점 이상</span>
+              <span class="grade-chip g5">🥈 5급 합격: 70점 이상</span>
+              <span class="grade-chip g6">🥉 6급 합격: 60점 이상</span>
+            </div>
+
+            <div class="timer-preset-row" id="round-timer-row" style="max-width: 390px;">
+              <button type="button" class="timer-btn" data-seconds="5">⚡ 5초</button>
+              <button type="button" class="timer-btn active" data-seconds="15">📖 15초 (추천)</button>
+              <button type="button" class="timer-btn" data-seconds="30">🕒 30초</button>
+              <button type="button" class="timer-btn" data-seconds="0">♾️ 제한없음</button>
+            </div>
+          </div>
+
+          <div class="rounds-grid" id="rounds-grid">
+            <!-- JS에서 제1회~제10회 카드 렌더링 -->
+          </div>
+
+          <div class="official-exam-banner">
+            <div class="official-exam-info">
+              <h4>📄 국사편찬위원회 공식 역대 기출문제 원본 (PDF)</h4>
+              <p>
+                실제 한국사능력검정시험(기본) 역대 전 회차 원본 시험지와 정답표는 국사편찬위원회 공식 홈페이지 <strong>[시험 자료실]</strong>에서 무료로 내려받을 수 있어요.
+              </p>
+            </div>
+            <a href="https://www.historyexam.go.kr" target="_blank" rel="noopener noreferrer" class="official-exam-link">
+              🔗 공식 기출 자료실 바로가기 ↗
+            </a>
+          </div>
+        </div>
+      </div><!-- // #tab-panel-rounds -->
     </section>
 
     <!-- ========================
@@ -281,6 +339,7 @@
       <div class="result-hero">
         <div class="result-rank-emoji" id="result-rank-emoji">👑</div>
         <div class="result-rank-title" id="result-rank-title">한국사 박사!</div>
+        <div class="result-grade-banner" id="result-grade-banner"></div>
         <div class="result-score-big" id="result-score-big">10 / 10 (100점)</div>
 
         <div class="result-stats-grid">
@@ -303,6 +362,9 @@
         </div>
 
         <div class="result-actions">
+          <button type="button" id="btn-next-round" class="result-btn result-btn-primary" style="display:none;">
+            ➡️ 다음 회차 도전하기
+          </button>
           <button type="button" id="btn-retry-wrong" class="result-btn result-btn-retry-wrong" style="display:none;">
             🔁 틀린 문제만 다시 풀기
           </button>
@@ -310,21 +372,22 @@
             🚀 같은 설정으로 다시 도전
           </button>
           <button type="button" id="btn-back-setup" class="result-btn result-btn-secondary">
-            ⚙️ 문제 수 다시 고르기
+            ⚙️ 회차 · 문제 수 다시 고르기
           </button>
         </div>
       </div>
 
       <div class="review-section">
-        <h3>📝 오답 노트 & 핵심 복습</h3>
+        <h3>📊 시대별 성적표 & 📝 오답 노트</h3>
+        <div class="era-breakdown-grid" id="era-breakdown-grid"></div>
         <div class="review-list" id="review-list"></div>
       </div>
     </section>
 
   </main>
 
-  <script src="js/history-data.js?v=2.0.0"></script>
-  <script src="js/history-exam-data.js?v=2.0.0"></script>
-  <script src="js/history-app.js?v=2.0.0"></script>
+  <script src="js/history-data.js?v=2.1.0"></script>
+  <script src="js/history-exam-data.js?v=2.1.0"></script>
+  <script src="js/history-app.js?v=2.1.0"></script>
 </body>
 </html>
