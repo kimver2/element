@@ -26,27 +26,27 @@
         <div>
           <div class="card-header-row">
             <div class="card-icon-wrap">🏛️</div>
-            <span class="card-tag">한국사 · 초등 5~6학년 · 5초 타임어택</span>
+            <span class="card-tag">한국사 · 초등 5~6학년 · 220문제 은행 & 기출</span>
           </div>
           <h2 class="card-title">한국사 5초 퀴즈 탐험대</h2>
           <p class="card-desc">
-            선사시대와 고조선부터 삼국·고려·조선·대한민국 근현대사까지 초등 교과서 핵심 100문제!
-            문제가 나오면 <strong>5초 타이머</strong>가 돌아가는 객관식 퀴즈로, 아이가 <strong>원하는 문제 수</strong>를 직접 골라 도전할 수 있어요.
+            선사시대부터 대한민국 근현대사까지 <strong>220문제 스마트 문제 은행</strong>과 <strong>초등·한능검 시험 기출 유형</strong>!
+            할 때마다 새로운 문제가 출제되고, <strong>5초 타이머</strong>와 <strong>문제 수 자유 선택</strong>으로 재미있게 실력을 키워요.
           </p>
           <div class="feature-pills">
             <span class="feature-pill">⏱️ 5초 카운트다운 타이머</span>
-            <span class="feature-pill">🔢 문제 수 자유 선택 (1~100문제)</span>
-            <span class="feature-pill">🗺️ 시대별 맞춤 도전</span>
-            <span class="feature-pill">📝 오답 노트 & 틀린 문제 다시 풀기</span>
-            <span class="feature-pill">🔊 똑딱 효과음 & 정답 해설</span>
+            <span class="feature-pill">🎲 220문제 랜덤 문제 은행</span>
+            <span class="feature-pill">📝 초등·한능검 기출 유형 (자료 제시형)</span>
+            <span class="feature-pill">🔢 문제 수 자유 선택</span>
+            <span class="feature-pill">🔁 오답 노트 & 틀린 문제 다시 풀기</span>
           </div>
         </div>
 
         <div class="card-footer-row">
           <div class="progress-mini">
             <div class="progress-mini-label">
-              <span>한국사 100문제 정복률</span>
-              <strong id="portal-history-progress-text">0 / 100 (0%)</strong>
+              <span>한국사 220문제 은행 정복률</span>
+              <strong id="portal-history-progress-text">0 / 220 (0%)</strong>
             </div>
             <div class="progress-mini-track">
               <div id="portal-history-progress-bar" class="progress-mini-fill" style="width: 0%;"></div>
@@ -180,7 +180,7 @@
     (function() {
       try {
         const masteredHist = JSON.parse(localStorage.getItem('historyMasteredIds') || '[]');
-        const totalHist = 100;
+        const totalHist = 220;
         const histPct = Math.round((masteredHist.length / totalHist) * 100);
         document.getElementById('portal-history-progress-text').textContent = `${masteredHist.length} / ${totalHist} (${histPct}%)`;
         document.getElementById('portal-history-progress-bar').style.width = `${histPct}%`;

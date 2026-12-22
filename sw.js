@@ -1,4 +1,4 @@
-const CACHE_NAME = 'science-explorer-v3.1.0';
+const CACHE_NAME = 'science-explorer-v3.2.0';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const STATIC_ASSETS = [
   './css/style.css',
   './css/parasite.css',
   './js/history-data.js',
+  './js/history-exam-data.js',
   './js/history-app.js',
   './js/elements-data.js',
   './js/temperature-slider.js',

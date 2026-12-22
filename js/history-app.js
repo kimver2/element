@@ -4,17 +4,30 @@
 
   const STORAGE_KEYS = {
     MASTERED: 'historyMasteredIds',
+    RECENT: 'historyRecentIds',
     BEST_STREAK: 'historyBestStreak',
     BEST_PCT: 'historyBestPct',
     TOTAL_PLAYED: 'historyTotalPlayed',
     SOUND: 'historySoundEnabled'
   };
 
+  // 전체 문제 은행 병합 (교과서 핵심 160 + 초등·한능검 기출 60 = 220문제)
+  const ALL_QUESTIONS = []
+    .concat(
+      (typeof HISTORY_QUESTIONS !== 'undefined' ? HISTORY_QUESTIONS : []).map((q) =>
+        Object.assign({ category: 'textbook' }, q)
+      )
+    )
+    .concat(
+      typeof HISTORY_EXAM_QUESTIONS !== 'undefined' ? HISTORY_EXAM_QUESTIONS : []
+    );
+
   const RING_CIRCUMFERENCE = 2 * Math.PI * 42; // r=42
   const CHOICE_LABELS = ['①', '②', '③', '④'];
 
   // 상태 관리
   const state = {
+    selectedMode: 'all', // 'all' | 'textbook' | 'exam'
     selectedEra: 'all',
     questionCount: 10,
     timerSeconds: 5,
@@ -64,6 +77,10 @@
     dom.statBestStreak = document.getElementById('stat-best-streak');
     dom.statBestPct = document.getElementById('stat-best-pct');
 
+    dom.modeSelectorGrid = document.getElementById('mode-selector-grid');
+    dom.modeCountAll = document.getElementById('mode-count-all');
+    dom.modeCountTextbook = document.getElementById('mode-count-textbook');
+    dom.modeCountExam = document.getElementById('mode-count-exam');
     dom.availableCountHint = document.getElementById('available-count-hint');
     dom.countPresetGrid = document.getElementById('count-preset-grid');
     dom.customCountSlider = document.getElementById('custom-count-slider');
@@ -88,6 +105,10 @@
     dom.timerSeconds = document.getElementById('timer-seconds');
 
     dom.questionNumLabel = document.getElementById('question-num-label');
+    dom.examTagBadge = document.getElementById('exam-tag-badge');
+    dom.examClueBox = document.getElementById('exam-clue-box');
+    dom.examClueTitle = document.getElementById('exam-clue-title');
+    dom.examClueLines = document.getElementById('exam-clue-lines');
     dom.questionText = document.getElementById('question-text');
     dom.choicesGrid = document.getElementById('choices-grid');
 
@@ -200,10 +221,31 @@
     }
   }
 
+  function loadRecentIds() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECENT) || '[]');
+      return Array.isArray(raw) ? raw : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function recordRecentIds(newIds) {
+    try {
+      const prev = loadRecentIds().filter((id) => !newIds.includes(id));
+      const merged = prev.concat(newIds);
+      const maxKeep = Math.max(20, ALL_QUESTIONS.length - 15);
+      const trimmed = merged.length > maxKeep ? merged.slice(merged.length - maxKeep) : merged;
+      localStorage.setItem(STORAGE_KEYS.RECENT, JSON.stringify(trimmed));
+    } catch (e) {
+      console.warn('Failed to save recent IDs:', e);
+    }
+  }
+
   function updateSavedStatsDisplay() {
     const mastered = loadMasteredIds();
-    const total = HISTORY_QUESTIONS.length;
-    const pct = Math.round((mastered.length / total) * 100);
+    const total = ALL_QUESTIONS.length;
+    const pct = total > 0 ? Math.round((mastered.length / total) * 100) : 0;
     const bestStreak = parseInt(localStorage.getItem(STORAGE_KEYS.BEST_STREAK) || '0', 10) || 0;
     const bestPct = parseInt(localStorage.getItem(STORAGE_KEYS.BEST_PCT) || '0', 10) || 0;
 
@@ -233,9 +275,16 @@
     return copy;
   }
 
+  function getPoolByMode(mode) {
+    if (mode === 'textbook') return ALL_QUESTIONS.filter((q) => q.category === 'textbook');
+    if (mode === 'exam') return ALL_QUESTIONS.filter((q) => q.category === 'exam');
+    return ALL_QUESTIONS.slice();
+  }
+
   function getPoolForEra(eraId) {
-    if (eraId === 'all') return HISTORY_QUESTIONS.slice();
-    return HISTORY_QUESTIONS.filter((q) => q.era === eraId);
+    const modePool = getPoolByMode(state.selectedMode);
+    if (eraId === 'all') return modePool;
+    return modePool.filter((q) => q.era === eraId);
   }
 
   function showScreen(name) {
@@ -248,10 +297,17 @@
   // ==========================
   // 설정 화면 초기화 및 UI 연동
   // ==========================
+  function updateModeCounts() {
+    dom.modeCountAll.textContent = `${ALL_QUESTIONS.length}문제`;
+    dom.modeCountTextbook.textContent = `${getPoolByMode('textbook').length}문제`;
+    dom.modeCountExam.textContent = `${getPoolByMode('exam').length}문제`;
+  }
+
   function renderEraButtons() {
-    const total = HISTORY_QUESTIONS.length;
+    const modePool = getPoolByMode(state.selectedMode);
+    const total = modePool.length;
     let html = `
-      <button type="button" class="era-btn active" data-era="all">
+      <button type="button" class="era-btn ${state.selectedEra === 'all' ? 'active' : ''}" data-era="all">
         <span>🌏</span>
         <span>전체 시대</span>
         <span class="era-count">${total}</span>
@@ -259,9 +315,9 @@
     `;
 
     Object.values(HISTORY_ERAS).forEach((era) => {
-      const count = HISTORY_QUESTIONS.filter((q) => q.era === era.id).length;
+      const count = modePool.filter((q) => q.era === era.id).length;
       html += `
-        <button type="button" class="era-btn" data-era="${era.id}">
+        <button type="button" class="era-btn ${state.selectedEra === era.id ? 'active' : ''}" data-era="${era.id}">
           <span>${era.icon}</span>
           <span>${era.name}</span>
           <span class="era-count">${count}</span>
@@ -317,13 +373,44 @@
 
   function updateStartButtonLabel() {
     const timerLabel = state.timerSeconds > 0 ? `${state.timerSeconds}초 ` : '';
+    const modePrefix =
+      state.selectedMode === 'exam'
+        ? '기출 '
+        : state.selectedMode === 'textbook'
+          ? '교과서 '
+          : '';
     const eraLabel = state.selectedEra === 'all' ? '한국사' : HISTORY_ERAS[state.selectedEra].name;
-    dom.btnStartQuiz.textContent = `🚀 ${eraLabel} ${state.questionCount}문제 ${timerLabel}퀴즈 시작!`;
+    dom.btnStartQuiz.textContent = `🚀 ${eraLabel} ${modePrefix}${state.questionCount}문제 ${timerLabel}퀴즈 시작!`;
   }
 
   // ==========================
-  // 퀴즈 시작 및 진행
+  // 퀴즈 시작 및 진행 (스마트 문제 은행 로테이션)
   // ==========================
+  function pickSmartQuestions(pool, count) {
+    const recentIds = loadRecentIds();
+    const recentIndexMap = new Map();
+    recentIds.forEach((id, idx) => recentIndexMap.set(id, idx));
+
+    const freshPool = shuffleArray(pool.filter((q) => !recentIndexMap.has(q.id)));
+    // 최근에 본 문제들도 가장 오래전에 본 순서대로 섞어서 보충
+    const seenPool = pool
+      .filter((q) => recentIndexMap.has(q.id))
+      .sort((a, b) => recentIndexMap.get(a.id) - recentIndexMap.get(b.id));
+
+    if (state.unmasteredFirst) {
+      const mastered = new Set(loadMasteredIds());
+      const unmasteredFresh = freshPool.filter((q) => !mastered.has(q.id));
+      const unmasteredSeen = seenPool.filter((q) => !mastered.has(q.id));
+      const masteredFresh = freshPool.filter((q) => mastered.has(q.id));
+      const masteredSeen = seenPool.filter((q) => mastered.has(q.id));
+      return unmasteredFresh
+        .concat(unmasteredSeen, masteredFresh, masteredSeen)
+        .slice(0, count);
+    }
+
+    return freshPool.concat(seenPool).slice(0, count);
+  }
+
   function startQuiz(customQuestionList) {
     ensureAudioContext();
     clearAllTimers();
@@ -333,14 +420,8 @@
       selectedList = shuffleArray(customQuestionList);
     } else {
       const pool = getPoolForEra(state.selectedEra);
-      if (state.unmasteredFirst) {
-        const mastered = loadMasteredIds();
-        const unmastered = shuffleArray(pool.filter((q) => !mastered.includes(q.id)));
-        const alreadyMastered = shuffleArray(pool.filter((q) => mastered.includes(q.id)));
-        selectedList = unmastered.concat(alreadyMastered).slice(0, state.questionCount);
-      } else {
-        selectedList = shuffleArray(pool).slice(0, state.questionCount);
-      }
+      selectedList = pickSmartQuestions(pool, state.questionCount);
+      recordRecentIds(selectedList.map((q) => q.id));
     }
 
     state.quizQuestions = selectedList;
@@ -388,10 +469,27 @@
       dom.quizQStreak.classList.remove('visible');
     }
 
-    // 문제 번호 & 본문
+    // 문제 번호 & 기출 배지 & 자료 카드 & 본문
     const qNumFormatted = String(state.currentIndex + 1).padStart(2, '0');
     dom.questionNumLabel.textContent = `QUESTION ${qNumFormatted}`;
     dom.questionText.textContent = q.question;
+
+    if (q.examTag) {
+      dom.examTagBadge.textContent = `📝 ${q.examTag}`;
+      dom.examTagBadge.classList.add('visible');
+    } else {
+      dom.examTagBadge.classList.remove('visible');
+    }
+
+    if (q.clueBox && Array.isArray(q.clueBox.lines) && q.clueBox.lines.length > 0) {
+      dom.examClueTitle.textContent = q.clueBox.title || '📜 역사 자료 보기';
+      dom.examClueLines.innerHTML = q.clueBox.lines
+        .map((line) => `<div>${line}</div>`)
+        .join('');
+      dom.examClueBox.classList.add('visible');
+    } else {
+      dom.examClueBox.classList.remove('visible');
+    }
 
     // 4지선다 보기 셔플
     const indexedChoices = q.choices.map((text, idx) => ({
@@ -708,6 +806,18 @@
       if (state.soundEnabled) playTickSound(false);
     });
 
+    // 문제 유형(모드) 선택
+    dom.modeSelectorGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.mode-btn');
+      if (!btn) return;
+      state.selectedMode = btn.dataset.mode;
+      dom.modeSelectorGrid.querySelectorAll('.mode-btn').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+      });
+      renderEraButtons();
+      syncQuestionCountLimits();
+    });
+
     // 문제 수 프리셋 버튼
     dom.countPresetGrid.addEventListener('click', (e) => {
       const btn = e.target.closest('.count-btn');
@@ -826,6 +936,7 @@
     } catch {}
 
     updateSoundButtonUI();
+    updateModeCounts();
     renderEraButtons();
     syncQuestionCountLimits();
     updateSavedStatsDisplay();
